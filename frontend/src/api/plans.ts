@@ -36,8 +36,8 @@ export const plansApi = {
     await api.delete(`/api/v1/plans/${id}`)
   },
 
-  async listFavoriteIds(): Promise<number[]> {
-    const response = await api.get<number[]>('/api/v1/plans/favorites')
+  async listFavorites(): Promise<Plan[]> {
+    const response = await api.get<Plan[]>('/api/v1/plans/favorites')
     return response.data
   },
 

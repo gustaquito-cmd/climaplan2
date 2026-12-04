@@ -1,5 +1,6 @@
 package com.universidad.climaplan.controller;
 
+import com.universidad.climaplan.dto.PlanResponse;
 import com.universidad.climaplan.service.PlanFavoriteService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -27,8 +28,8 @@ public class PlanFavoriteController {
     }
 
     @GetMapping("/favorites")
-    @Operation(summary = "Listar IDs de planes favoritos visibles")
-    public List<Long> list(Authentication authentication) {
+    @Operation(summary = "Listar planes favoritos visibles")
+    public List<PlanResponse> list(Authentication authentication) {
         return service.list(authentication.getName(), isAdmin(authentication));
     }
 

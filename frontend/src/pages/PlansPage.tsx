@@ -94,7 +94,7 @@ export function PlansPage() {
     setFavoritesLoading(true)
     setFavoriteLoadError('')
     try {
-      setFavoriteIds(new Set(await plansApi.listFavoriteIds()))
+      setFavoriteIds(new Set((await plansApi.listFavorites()).map((plan) => plan.id)))
     } catch (requestError) {
       setFavoriteLoadError(getApiErrorMessage(requestError))
     } finally {

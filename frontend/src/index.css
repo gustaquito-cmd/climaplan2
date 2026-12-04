@@ -238,6 +238,7 @@ h1, h2, h3 { letter-spacing: -0.025em; }
 }
 
 .data-section { min-width: 0; }
+.favorites-section + .favorites-section { margin-top: 30px; }
 .list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .count-badge {
   display: inline-flex;

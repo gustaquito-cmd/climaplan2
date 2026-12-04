@@ -29,6 +29,8 @@ La entidad `PlanShare` añade la tabla `plan_shares`. `spring.jpa.hibernate.ddl-
 
 Cada usuario puede marcar planes visibles como favoritos desde sus tarjetas. Estos favoritos son independientes de los destinos favoritos y se almacenan en `plan_favorites`, tabla creada por `spring.jpa.hibernate.ddl-auto=update`. Si un usuario pierde acceso a un plan, este deja de aparecer en sus favoritos visibles; al eliminar el plan también se eliminan sus marcas.
 
+`GET /api/v1/plans/favorites` devuelve los planes completos visibles marcados por el usuario autenticado, con el mismo formato que la lista de planes. La página Favoritos muestra secciones separadas para planes y destinos.
+
 ### Verificación de correo
 
 El registro crea cuentas sin verificar y envía un código OTP de seis dígitos. Si el correo ya está registrado, responde con 409 y no reenvía un código. El código se almacena como HMAC, vence en cinco minutos, permite hasta cinco intentos y solo puede usarse una vez. El reenvío tiene un cooldown de 60 segundos e invalida el código anterior.

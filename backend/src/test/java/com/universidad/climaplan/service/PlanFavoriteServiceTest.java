@@ -1,5 +1,7 @@
 package com.universidad.climaplan.service;
 
+import com.universidad.climaplan.dto.PlanOwnership;
+import com.universidad.climaplan.dto.PlanResponse;
 import com.universidad.climaplan.entity.EstadoPlan;
 import com.universidad.climaplan.entity.EstadoUsuario;
 import com.universidad.climaplan.entity.Plan;
@@ -45,13 +47,13 @@ class PlanFavoriteServiceTest {
         service.add(plan.getId(), owner.getEmail(), false);
         service.add(plan.getId(), member.getEmail(), false);
         assertEquals(2, favorites.count());
-        assertEquals(List.of(plan.getId()), service.list(owner.getEmail(), false));
-        assertEquals(List.of(plan.getId()), service.list(member.getEmail(), false));
+        assertEquals(List.of(plan.getId()), service.list(owner.getEmail(), false).stream().map(PlanResponse::id).toList());
+        assertEquals(PlanOwnership.MEMBER, service.list(member.getEmail(), false).get(0).ownership());
 
         service.remove(plan.getId(), member.getEmail(), false);
         service.remove(plan.getId(), member.getEmail(), false);
         assertTrue(service.list(member.getEmail(), false).isEmpty());
-        assertEquals(List.of(plan.getId()), service.list(owner.getEmail(), false));
+        assertEquals(List.of(plan.getId()), service.list(owner.getEmail(), false).stream().map(PlanResponse::id).toList());
     }
 
     @Test
@@ -91,8 +93,31 @@ class PlanFavoriteServiceTest {
 
         service.add(first.getId(), owner.getEmail(), false);
 
-        assertEquals(List.of(first.getId()), service.list(owner.getEmail(), false));
+        assertEquals(List.of(first.getId()), service.list(owner.getEmail(), false).stream().map(PlanResponse::id).toList());
         assertTrue(favorites.findByUsuarioIdAndPlanId(owner.getId(), second.getId()).isEmpty());
+    }
+
+    @Test
+    void onlyUsersOwnFavoritesAreReturnedEvenWhenBothCanSeeThePlan() {
+        Usuario owner = user("owner@example.com");
+        Usuario member = user("member@example.com");
+        Plan ownerPlan = plan(owner);
+        Plan memberPlan = plan(member);
+        addMember(ownerPlan, member, PlanMemberStatus.ACCEPTED);
+        service.add(ownerPlan.getId(), owner.getEmail(), false);
+        service.add(memberPlan.getId(), member.getEmail(), false);
+
+        PlanResponse favorite = service.list(owner.getEmail(), false).get(0);
+        assertEquals(ownerPlan.getId(), favorite.id());
+        assertEquals("Plan", favorite.titulo());
+        assertEquals("Tuxtla", favorite.ciudad());
+        assertEquals(LocalDate.of(2026, 12, 1), favorite.fecha());
+        assertEquals(EstadoPlan.PENDIENTE, favorite.estado());
+        assertEquals(PlanOwnership.OWNER, favorite.ownership());
+        assertEquals(List.of(memberPlan.getId()), service.list(member.getEmail(), false).stream()
+                .map(PlanResponse::id).toList());
+        assertEquals(List.of(ownerPlan.getId()), service.list(owner.getEmail(), true).stream()
+                .map(PlanResponse::id).toList());
     }
 
     private Usuario user(String email) {

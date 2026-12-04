@@ -11,9 +11,9 @@ import com.universidad.climaplan.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -32,13 +32,12 @@ public class PlanFavoriteService {
     }
 
     @Transactional(readOnly = true)
-    public List<Long> list(String email, boolean admin) {
+    public List<PlanResponse> list(String email, boolean admin) {
         Usuario user = users.findByEmail(email)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró el usuario autenticado"));
-        Set<Long> visible = planService.obtenerTodos(email, admin).stream()
-                .map(PlanResponse::id).collect(Collectors.toSet());
-        return favorites.findPlanIdsByUsuarioId(user.getId()).stream()
-                .filter(visible::contains).toList();
+        Set<Long> favoriteIds = new HashSet<>(favorites.findPlanIdsByUsuarioId(user.getId()));
+        return planService.obtenerTodos(email, admin).stream()
+                .filter(plan -> favoriteIds.contains(plan.id())).toList();
     }
 
     public void add(Long planId, String email, boolean admin) {
