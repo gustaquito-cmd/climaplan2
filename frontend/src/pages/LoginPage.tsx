@@ -4,6 +4,7 @@ import { authApi } from '../api/auth'
 import { getApiErrorMessage } from '../api/errors'
 import { useAuth } from '../context/AuthContext'
 import { ErrorMessage } from '../components/Feedback'
+import { PasswordInput } from '../components/PasswordInput'
 import { getLoginFlowResult } from '../utils/authFlow'
 
 export function LoginPage() {
@@ -94,18 +95,18 @@ export function LoginPage() {
                 required
               />
             </label>
-            <label>
-              Contraseña
-              <input
+            <div>
+              <label htmlFor="login-password">Contraseña</label>
+              <PasswordInput
+                id="login-password"
                 autoComplete="current-password"
                 name="password"
-                type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Tu contraseña"
                 required
               />
-            </label>
+            </div>
             <button className="button button-primary button-wide" disabled={submitting}>
               {submitting ? 'Entrando...' : 'Iniciar sesión'}
               {!submitting && <span aria-hidden="true">→</span>}

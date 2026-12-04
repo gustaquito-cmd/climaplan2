@@ -43,6 +43,8 @@ public class AuthController {
             @ApiResponse(responseCode = "400", description = "Datos inválidos",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(name = "Bad Request", value = "{\"status\":400,\"error\":\"Bad Request\",\"message\":\"La solicitud contiene campos inválidos\",\"path\":\"/api/v1/auth/register\",\"timestamp\":\"2026-11-20T12:00:00\",\"validationErrors\":{\"email\":\"El email debe ser válido\"}}"))),
+            @ApiResponse(responseCode = "409", description = "Correo ya registrado",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))),
             @ApiResponse(responseCode = "500", description = "Error interno",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class),
                             examples = @ExampleObject(name = "Internal Server Error", value = "{\"status\":500,\"error\":\"Internal Server Error\",\"message\":\"Ocurrió un error interno en el servidor\",\"path\":\"/api/v1/auth/register\",\"timestamp\":\"2026-11-20T12:00:00\",\"validationErrors\":null}"))),

@@ -9,6 +9,7 @@ import com.universidad.climaplan.dto.auth.TwoFactorRequiredResponse;
 import com.universidad.climaplan.dto.auth.VerifyTwoFactorRequest;
 import com.universidad.climaplan.entity.Usuario;
 import com.universidad.climaplan.exception.EmailNotVerifiedException;
+import com.universidad.climaplan.exception.EmailDuplicadoException;
 import com.universidad.climaplan.repository.UsuarioRepository;
 import com.universidad.climaplan.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -90,19 +92,15 @@ class AuthServiceTest {
     }
 
     @Test
-    void duplicateRegistrationReturnsSameGenericResponseAndMayResendOtp() {
+    void duplicateRegistrationRejectsWithoutCreatingUserOrSendingOtp() {
         when(usuarioRepository.existsByEmail("user@example.com")).thenReturn(true);
 
-        AuthOperationResponse response = authService.registrar(
-                new RegisterRequest("Test User", "user@example.com", "password123")
-        );
+        EmailDuplicadoException error = assertThrows(EmailDuplicadoException.class, () ->
+                authService.registrar(new RegisterRequest("Test User", "User@example.com", "password123")));
 
-        verify(emailVerificationService).resend("user@example.com");
-        verify(usuarioRepository, org.mockito.Mockito.never()).save(any(Usuario.class));
-        assertEquals(
-                "Si el correo puede registrarse, recibirás un código de verificación.",
-                response.message()
-        );
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+        verifyNoInteractions(emailVerificationService, passwordEncoder, twoFactorService);
+        assertEquals("Este correo ya está registrado. Inicia sesión.", error.getMessage());
     }
 
     @Test

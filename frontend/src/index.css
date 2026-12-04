@@ -395,6 +395,10 @@ h1, h2, h3 { letter-spacing: -0.025em; }
   color: #64766d;
 }
 .icon-button:hover { background: #f1f5f2; color: var(--ink); }
+.password-field { position: relative; display: block; margin-top: 6px; }
+.form-stack .password-field input { padding-right: 48px; }
+.password-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); }
+.password-toggle:focus-visible { outline: 2px solid #68a291; outline-offset: 1px; }
 .modal-content { padding: 18px 20px; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 20px; border-top: 1px solid var(--line); background: #fbfcfb; }
 .confirm-message { margin: 0; color: #53645d; font-size: 0.84rem; line-height: 1.55; }

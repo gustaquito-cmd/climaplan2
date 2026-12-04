@@ -13,6 +13,7 @@ import com.universidad.climaplan.entity.EstadoUsuario;
 import com.universidad.climaplan.entity.Rol;
 import com.universidad.climaplan.entity.Usuario;
 import com.universidad.climaplan.exception.EmailNotVerifiedException;
+import com.universidad.climaplan.exception.EmailDuplicadoException;
 import com.universidad.climaplan.exception.EmailDeliveryUnavailableException;
 import com.universidad.climaplan.exception.EmailVerificationFailedException;
 import com.universidad.climaplan.exception.TwoFactorVerificationFailedException;
@@ -62,10 +63,7 @@ public class AuthService {
     public AuthOperationResponse registrar(RegisterRequest request) {
         String email = normalizarEmail(request.email());
         if (usuarioRepository.existsByEmail(email)) {
-            emailVerificationService.resend(email);
-            return new AuthOperationResponse(
-                    "Si el correo puede registrarse, recibirás un código de verificación."
-            );
+            throw new EmailDuplicadoException("Este correo ya está registrado. Inicia sesión.");
         }
 
         Usuario usuario = new Usuario();

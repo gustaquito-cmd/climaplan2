@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { authApi } from '../api/auth'
 import { getApiErrorMessage } from '../api/errors'
 import { ErrorMessage } from '../components/Feedback'
+import { PasswordInput } from '../components/PasswordInput'
 
 export function RegisterPage() {
   const navigate = useNavigate()
@@ -83,32 +84,32 @@ export function RegisterPage() {
                 required
               />
             </label>
-            <label>
-              Contraseña
-              <input
+            <div>
+              <label htmlFor="register-password">Contraseña</label>
+              <PasswordInput
+                id="register-password"
                 autoComplete="new-password"
                 name="password"
-                type="password"
                 minLength={8}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Al menos 8 caracteres"
                 required
               />
-            </label>
-            <label>
-              Confirma tu contraseña
-              <input
+            </div>
+            <div>
+              <label htmlFor="register-confirmation">Confirma tu contraseña</label>
+              <PasswordInput
+                id="register-confirmation"
                 autoComplete="new-password"
                 name="confirmation"
-                type="password"
                 minLength={8}
                 value={confirmation}
                 onChange={(event) => setConfirmation(event.target.value)}
                 placeholder="Repite tu contraseña"
                 required
               />
-            </label>
+            </div>
             <button className="button button-primary button-wide" disabled={submitting}>
               {submitting ? 'Creando cuenta...' : 'Crear cuenta'}
               {!submitting && <span aria-hidden="true">→</span>}

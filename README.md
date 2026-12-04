@@ -31,7 +31,7 @@ Cada usuario puede marcar planes visibles como favoritos desde sus tarjetas. Est
 
 ### Verificación de correo
 
-El registro crea cuentas sin verificar y envía un código OTP de seis dígitos. El código se almacena como HMAC, vence en cinco minutos, permite hasta cinco intentos y solo puede usarse una vez. El reenvío tiene un cooldown de 60 segundos e invalida el código anterior.
+El registro crea cuentas sin verificar y envía un código OTP de seis dígitos. Si el correo ya está registrado, responde con 409 y no reenvía un código. El código se almacena como HMAC, vence en cinco minutos, permite hasta cinco intentos y solo puede usarse una vez. El reenvío tiene un cooldown de 60 segundos e invalida el código anterior.
 
 Para enviar mediante la API HTTPS de Brevo, configura `EMAIL_PROVIDER=brevo_api`, `BREVO_API_KEY` y `MAIL_FROM` (remitente autorizado en Brevo). También se puede usar un relay SMTP con `EMAIL_PROVIDER=smtp`, `MAIL_FROM`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` y `MAIL_PASSWORD`. `MAIL_SMTP_AUTH` y `MAIL_SMTP_STARTTLS_ENABLE` controlan autenticación y STARTTLS. No hay proveedor habilitado por defecto (`EMAIL_PROVIDER=none`); mientras no se configure, registro y reenvío responden con servicio no disponible sin exponer códigos.
 
