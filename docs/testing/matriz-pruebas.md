@@ -7,6 +7,7 @@
 - Entorno: Spring Boot en puerto aleatorio de localhost, servidor HTTP real y base H2 en memoria, creada y destruida para esta ejecución. Se insertó directamente un usuario verificado `ROLE_USER` de prueba; no se probó el envío real de correo ni la verificación OTP. No se usaron datos de la base PostgreSQL local.
 - Ejecutor: [ApiMatrixIntegrationTest](../../backend/src/test/java/com/universidad/climaplan/ApiMatrixIntegrationTest.java), JUnit y `java.net.http.HttpClient`. Las imágenes muestran el registro HTML de las peticiones y respuestas **reales**, no una interfaz de Postman; se ocultan contraseña y JWT. Un 204 y los preflight no tienen necesariamente cuerpo JSON.
 - Límite orientativo de esta ejecución local: cada solicitud debe tardar menos de 2000 ms; no es una prueba de carga ni un acuerdo de servicio.
+- Modo de ejecución: la matriz es una prueba de auditoría etiquetada `@Tag("api-matrix")`, excluida de `./mvnw -B test` (y de CI) y ejecutada bajo demanda con `./mvnw -B -Papi-matrix test` desde `backend`. Actualmente documenta cuatro no conformidades (CP-08, CP-09, CP-15 y CP-20), por lo que ese perfil termina con código 1 mientras sigan abiertas.
 - Resultado: **16 casos conformes y 4 no conformes**, de 20 ejecutados. La prueba JUnit agrupa los 20 casos en un flujo y termina con código de salida 1 porque hay cuatro discrepancias.
 
 ## Datos y secuencia
@@ -60,7 +61,7 @@ Para respuestas con cuerpo, excepto CP-17, se verificó JSON y `Content-Type: ap
 Desde `backend`:
 
 ```powershell
-.\mvnw.cmd '-Dtest=ApiMatrixIntegrationTest' test
+.\mvnw.cmd -Papi-matrix test
 ```
 
 El servidor usa un puerto aleatorio y genera una clave y una contraseña efímeras para cada ejecución; no necesita servicios externos. La prueba genera registros HTML en `backend\target\api-matrix` antes de informar las discrepancias. Su salida 1 es esperada mientras persistan los casos no conformes, no indica que todos los casos hayan fallado. Las capturas incluidas corresponden a la ejecución indicada arriba; una nueva ejecución puede cambiar puerto, tiempos y resultados y requiere volver a capturarlas.
