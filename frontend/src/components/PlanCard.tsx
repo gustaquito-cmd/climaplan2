@@ -16,6 +16,7 @@ interface PlanCardProps {
   onMembers: (plan: Plan) => void
   onChat: (plan: Plan) => void
   onDelete: (plan: Plan) => void
+  onLeave: (plan: Plan) => void
 }
 
 function statusLabel(status: Plan['estado']) {
@@ -37,6 +38,7 @@ export function PlanCard({
   onMembers,
   onChat,
   onDelete,
+  onLeave,
 }: PlanCardProps) {
   const owner = plan.ownership === 'OWNER'
   const member = plan.ownership === 'MEMBER'
@@ -104,6 +106,11 @@ export function PlanCard({
               <Icon name="chat" size={15} /> Chat
             </button>
           </>
+        )}
+        {member && (
+          <button className="text-button danger-text" onClick={() => onLeave(plan)} type="button">
+            Salir del plan
+          </button>
         )}
         {owner && (
           <>

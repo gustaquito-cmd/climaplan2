@@ -73,7 +73,8 @@ export function PlansPage() {
   const [invitingMember, setInvitingMember] = useState(false)
   const [removingMember, setRemovingMember] = useState<PlanMember | null>(null)
   const [removingMemberId, setRemovingMemberId] = useState<number | null>(null)
-
+  const [leavePlan, setLeavePlan] = useState<Plan | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const loadPlans = useCallback(async () => {
     setLoading(true)
     setLoadError('')
@@ -216,6 +217,24 @@ export function PlansPage() {
       setDeletePlan(null)
     } finally {
       setRemoving(false)
+    }
+  }
+
+  async function confirmLeave() {
+    if (!leavePlan) return
+    const target = leavePlan
+    setLeaving(true)
+    setError('')
+    try {
+      await plansApi.leave(target.id)
+      setPlans((current) => current.filter((item) => item.id !== target.id))
+      setViewPlan((current) => (current?.id === target.id ? null : current))
+      showToast('Saliste del plan correctamente.')
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError))
+    } finally {
+      setLeavePlan(null)
+      setLeaving(false)
     }
   }
 
@@ -414,6 +433,7 @@ export function PlansPage() {
                 onMembers={(item) => void openMembers(item)}
                 onChat={(item) => navigate(`/plans/${item.id}/chat`)}
                 onDelete={setDeletePlan}
+                onLeave={setLeavePlan}
               />
             ))}
           </div>
@@ -576,6 +596,19 @@ export function PlansPage() {
         loading={removing}
         onConfirm={() => void confirmRemove()}
         onClose={() => setDeletePlan(null)}
+      />
+
+      <ConfirmModal
+        open={leavePlan !== null}
+        title="Salir del plan"
+        message="¿Seguro que deseas salir de este plan?"
+        confirmLabel="Salir del plan"
+        loadingLabel="Saliendo..."
+        loading={leaving}
+        onConfirm={() => void confirmLeave()}
+        onClose={() => {
+          if (!leaving) setLeavePlan(null)
+        }}
       />
 
       <ConfirmModal

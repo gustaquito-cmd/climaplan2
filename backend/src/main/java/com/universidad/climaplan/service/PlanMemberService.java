@@ -101,6 +101,19 @@ public class PlanMemberService {
         planMemberRepository.delete(member);
     }
 
+    public void abandonarPlan(Long planId, String email) {
+        Usuario usuario = buscarUsuario(email);
+        Plan plan = planRepository.findById(planId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró el plan"));
+        if (plan.getUsuario() != null && plan.getUsuario().getId().equals(usuario.getId())) {
+            throw new ConflictoRecursoException("El propietario no puede abandonar su propio plan.");
+        }
+        PlanMember member = planMemberRepository.findByPlanIdAndUsuarioId(planId, usuario.getId())
+                .filter(found -> found.getStatus() == PlanMemberStatus.ACCEPTED)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No se encontró el plan"));
+        planMemberRepository.delete(member);
+    }
+
     @Transactional(readOnly = true)
     public List<PlanInvitationResponse> obtenerInvitacionesPendientes(String email) {
         Usuario usuario = buscarUsuario(email);

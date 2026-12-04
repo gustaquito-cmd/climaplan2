@@ -131,6 +131,10 @@ export const plansApi = {
     await api.delete(`/api/v1/plans/${id}/members/${userId}`)
   },
 
+  async leave(id: number): Promise<void> {
+    await api.delete(`/api/v1/plans/${id}/members/me`)
+  },
+
   async listInvitations(): Promise<PlanInvitation[]> {
     const response = await api.get<PlanInvitation[]>('/api/v1/plan-invitations')
     return response.data

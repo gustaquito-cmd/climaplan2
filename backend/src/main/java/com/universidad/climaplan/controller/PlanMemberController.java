@@ -82,6 +82,25 @@ public class PlanMemberController {
         ));
     }
 
+    @DeleteMapping("/me")
+    @Operation(summary = "Abandonar plan", description = "Un participante aceptado abandona el plan. El propietario no puede usar esta acción.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Plan abandonado"),
+            @ApiResponse(responseCode = "401", description = "No autenticado",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Plan no encontrado o el usuario no es participante aceptado",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "El propietario no puede abandonar su propio plan",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    public ResponseEntity<Void> abandonar(
+            @PathVariable Long planId,
+            Authentication authentication
+    ) {
+        planMemberService.abandonarPlan(planId, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{userId}")
     @Operation(summary = "Eliminar participante", description = "Solo el propietario puede eliminar una participación.")
     @ApiResponses({

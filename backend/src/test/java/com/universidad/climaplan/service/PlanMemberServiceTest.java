@@ -278,6 +278,70 @@ class PlanMemberServiceTest {
         verify(planMemberRepository, never()).delete(any(PlanMember.class));
     }
 
+    @Test
+    void participanteAceptadoPuedeAbandonarPlan() {
+        when(usuarioRepository.findByEmail(invited.getEmail())).thenReturn(Optional.of(invited));
+        when(planRepository.findById(91L)).thenReturn(Optional.of(plan));
+        PlanMember accepted = miembro(invited, PlanMemberStatus.ACCEPTED);
+        when(planMemberRepository.findByPlanIdAndUsuarioId(91L, 9L)).thenReturn(Optional.of(accepted));
+
+        planMemberService.abandonarPlan(91L, invited.getEmail());
+
+        verify(planMemberRepository).delete(accepted);
+    }
+
+    @Test
+    void propietarioNoPuedeAbandonarSuPlan() {
+        when(usuarioRepository.findByEmail(owner.getEmail())).thenReturn(Optional.of(owner));
+        when(planRepository.findById(91L)).thenReturn(Optional.of(plan));
+
+        var ex = assertThrows(
+                ConflictoRecursoException.class,
+                () -> planMemberService.abandonarPlan(91L, owner.getEmail())
+        );
+
+        assertEquals("El propietario no puede abandonar su propio plan.", ex.getMessage());
+        verify(planMemberRepository, never()).delete(any(PlanMember.class));
+    }
+
+    @Test
+    void ajenoOInvitacionPendienteNoPuedeAbandonarPlan() {
+        Usuario stranger = usuario(12L, "Ana", "ana@example.com");
+        when(usuarioRepository.findByEmail(stranger.getEmail())).thenReturn(Optional.of(stranger));
+        when(usuarioRepository.findByEmail(invited.getEmail())).thenReturn(Optional.of(invited));
+        when(planRepository.findById(91L)).thenReturn(Optional.of(plan));
+        when(planMemberRepository.findByPlanIdAndUsuarioId(91L, 12L)).thenReturn(Optional.empty());
+        when(planMemberRepository.findByPlanIdAndUsuarioId(91L, 9L))
+                .thenReturn(Optional.of(miembro(invited, PlanMemberStatus.PENDING)));
+
+        assertThrows(
+                RecursoNoEncontradoException.class,
+                () -> planMemberService.abandonarPlan(91L, stranger.getEmail())
+        );
+        assertThrows(
+                RecursoNoEncontradoException.class,
+                () -> planMemberService.abandonarPlan(91L, invited.getEmail())
+        );
+
+        verify(planMemberRepository, never()).delete(any(PlanMember.class));
+    }
+
+    @Test
+    void despuesDeAbandonarYaNoTieneAccesoDeMiembro() {
+        when(usuarioRepository.findByEmail(invited.getEmail())).thenReturn(Optional.of(invited));
+        when(planRepository.findById(91L)).thenReturn(Optional.of(plan));
+        when(planMemberRepository.findByPlanIdAndUsuarioId(91L, 9L))
+                .thenReturn(Optional.of(miembro(invited, PlanMemberStatus.ACCEPTED)))
+                .thenReturn(Optional.empty());
+
+        planMemberService.abandonarPlan(91L, invited.getEmail());
+
+        assertThrows(
+                RecursoNoEncontradoException.class,
+                () -> planMemberService.abandonarPlan(91L, invited.getEmail())
+        );
+    }
+
     private PlanMember miembro(Usuario usuario, PlanMemberStatus status) {
         PlanMember member = new PlanMember();
         ReflectionTestUtils.setField(member, "id", 27L);

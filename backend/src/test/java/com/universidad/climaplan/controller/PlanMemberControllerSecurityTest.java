@@ -132,6 +132,17 @@ class PlanMemberControllerSecurityTest {
     }
 
     @Test
+    @WithMockUser(username = "member@example.com", roles = "USER")
+    void participantePuedeAbandonarPlanConIdentidadAutenticada() throws Exception {
+        mockMvc.perform(delete("/api/v1/plans/91/members/me"))
+                .andExpect(status().isNoContent());
+
+        verify(planMemberService).abandonarPlan(91L, "member@example.com");
+        verify(planMemberService, org.mockito.Mockito.never())
+                .eliminarParticipante(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
     void endpointsColaborativosRequierenAutenticacion() throws Exception {
         mockMvc.perform(get("/api/v1/plan-invitations"))
                 .andExpect(status().isUnauthorized());

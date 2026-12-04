@@ -30,6 +30,7 @@ const callbacks = {
   onMembers: () => {},
   onChat: () => {},
   onDelete: () => {},
+  onLeave: () => {},
 }
 
 describe('PlanCard', () => {
@@ -43,6 +44,7 @@ describe('PlanCard', () => {
     expect(markup).toContain('Chat')
     expect(markup).toContain('Compartir')
     expect(markup).toContain('Eliminar')
+    expect(markup).not.toContain('Salir del plan')
   })
 
   it('muestra solo lectura, clima y participantes para un miembro', () => {
@@ -58,6 +60,7 @@ describe('PlanCard', () => {
     expect(markup).not.toContain('Editar')
     expect(markup).not.toContain('Compartir')
     expect(markup).not.toContain('Eliminar')
+    expect(markup).toContain('Salir del plan')
   })
 
   it('muestra estado accesible y deshabilita la estrella durante la solicitud', () => {
