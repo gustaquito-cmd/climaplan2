@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../api/errors'
 import { favoritesApi } from '../api/favorites'
-import { plansApi } from '../api/plans'
+import { InvalidFavoritePlansResponseError, plansApi, type FavoritePlan } from '../api/plans'
 import { ConfirmModal } from '../components/ConfirmModal'
+import { FavoritePlansBoundary } from '../components/FavoritePlansBoundary'
 import { EmptyState, ErrorMessage, LoadingState } from '../components/Feedback'
 import { Icon } from '../components/Icon'
 import { Modal } from '../components/Modal'
 import { PageHeader } from '../components/PageHeader'
 import { useToast } from '../context/ToastContext'
-import type { Favorite, FavoriteInput, Plan } from '../types'
+import type { Favorite, FavoriteInput } from '../types'
 
 const emptyFavorite = (): FavoriteInput => ({
   ciudad: '',
@@ -17,42 +18,12 @@ const emptyFavorite = (): FavoriteInput => ({
   longitud: 0,
 })
 
-export function FavoritesPage() {
-  const { showToast } = useToast()
-  const [favorites, setFavorites] = useState<Favorite[]>([])
-  const [favoritePlans, setFavoritePlans] = useState<Plan[]>([])
+function FavoritePlansSection() {
+  const [favoritePlans, setFavoritePlans] = useState<FavoritePlan[]>([])
   const [plansLoading, setPlansLoading] = useState(true)
   const [planLoadError, setPlanLoadError] = useState('')
   const [planError, setPlanError] = useState('')
   const [removingPlanId, setRemovingPlanId] = useState<number | null>(null)
-  const [form, setForm] = useState<FavoriteInput>(emptyFavorite)
-  const [latitude, setLatitude] = useState('')
-  const [longitude, setLongitude] = useState('')
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [removing, setRemoving] = useState(false)
-  const [loadingFavoriteId, setLoadingFavoriteId] = useState<number | null>(null)
-  const [error, setError] = useState('')
-  const [loadError, setLoadError] = useState('')
-  const [formOpen, setFormOpen] = useState(false)
-  const [deleteFavorite, setDeleteFavorite] = useState<Favorite | null>(null)
-
-  const loadFavorites = useCallback(async () => {
-    setLoading(true)
-    setLoadError('')
-    try {
-      setFavorites(await favoritesApi.list())
-    } catch (requestError) {
-      setLoadError(getApiErrorMessage(requestError))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadFavorites()
-  }, [loadFavorites])
 
   const loadFavoritePlans = useCallback(async () => {
     setPlansLoading(true)
@@ -60,7 +31,9 @@ export function FavoritesPage() {
     try {
       setFavoritePlans(await plansApi.listFavorites())
     } catch (requestError) {
-      setPlanLoadError(getApiErrorMessage(requestError))
+      setPlanLoadError(requestError instanceof InvalidFavoritePlansResponseError
+        ? requestError.message
+        : getApiErrorMessage(requestError))
     } finally {
       setPlansLoading(false)
     }
@@ -83,6 +56,95 @@ export function FavoritesPage() {
       setRemovingPlanId(null)
     }
   }
+
+  return (
+    <section className="data-section favorites-section" aria-label="Planes favoritos">
+      <div className="list-heading">
+        <h2>Planes favoritos <span className="count-badge">{favoritePlans.length}</span></h2>
+      </div>
+      {planError && <ErrorMessage message={planError} />}
+      {plansLoading ? (
+        <LoadingState label="Cargando planes favoritos..." />
+      ) : planLoadError ? (
+        <div>
+          <ErrorMessage message={`No se pudieron cargar los planes favoritos: ${planLoadError}`} />
+          <button className="text-button" type="button" onClick={() => void loadFavoritePlans()}>
+            Reintentar
+          </button>
+        </div>
+      ) : favoritePlans.length === 0 ? (
+        <EmptyState title="No tienes planes favoritos todavía." description="Marca un plan para guardarlo aquí." />
+      ) : (
+        <div className="plan-list">
+          {favoritePlans.map((plan) => (
+            <article className="plan-card" key={plan.id}>
+              <div className="plan-summary">
+                <div className="plan-card-top">
+                  <span className="date-chip"><Icon name="calendar" size={14} />{plan.fecha || 'Sin fecha'}</span>
+                  <span className={`status-badge${plan.estado ? ` status-${plan.estado.toLowerCase()}` : ''}`}>
+                    {plan.estado ? plan.estado.charAt(0) + plan.estado.slice(1).toLowerCase() : 'Sin estado'}
+                  </span>
+                </div>
+                <h3>{plan.titulo || 'Plan sin título'}</h3>
+                <p className="plan-location">
+                  <Icon name="pin" size={15} />{plan.ciudad || 'Sin ciudad'}<span aria-hidden="true">·</span>{plan.tipoActividad || 'Sin actividad'}
+                </p>
+              </div>
+              <button
+                className="text-button plan-favorite-button"
+                type="button"
+                aria-label={`Quitar de favoritos: ${plan.titulo || 'Plan sin título'}`}
+                aria-pressed="true"
+                disabled={removingPlanId !== null}
+                onClick={() => void removeFavoritePlan(plan.id)}
+              >
+                <span aria-hidden="true">★</span>
+                {removingPlanId === plan.id && 'Guardando...'}
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function FavoritesPage() {
+  const { showToast } = useToast()
+  const [favorites, setFavorites] = useState<Favorite[]>([])
+  const [form, setForm] = useState<FavoriteInput>(emptyFavorite)
+  const [latitude, setLatitude] = useState('')
+  const [longitude, setLongitude] = useState('')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [loadingFavoriteId, setLoadingFavoriteId] = useState<number | null>(null)
+  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [formOpen, setFormOpen] = useState(false)
+  const [deleteFavorite, setDeleteFavorite] = useState<Favorite | null>(null)
+
+  const loadFavorites = useCallback(async () => {
+    setLoading(true)
+    setLoadError('')
+    try {
+      const result = await favoritesApi.list()
+      if (!Array.isArray(result)) {
+        setLoadError('La respuesta de destinos favoritos no tiene el formato esperado.')
+        return
+      }
+      setFavorites(result)
+    } catch (requestError) {
+      setLoadError(getApiErrorMessage(requestError))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadFavorites()
+  }, [loadFavorites])
 
   function resetForm() {
     setForm(emptyFavorite())
@@ -193,54 +255,9 @@ export function FavoritesPage() {
 
       {error && <ErrorMessage message={error} />}
       {loadError && <ErrorMessage message={loadError} />}
-      <section className="data-section favorites-section" aria-label="Planes favoritos">
-        <div className="list-heading">
-          <h2>Planes favoritos <span className="count-badge">{favoritePlans.length}</span></h2>
-        </div>
-        {planError && <ErrorMessage message={planError} />}
-        {plansLoading ? (
-          <LoadingState label="Cargando planes favoritos..." />
-        ) : planLoadError ? (
-          <div>
-            <ErrorMessage message={`No se pudieron cargar los planes favoritos: ${planLoadError}`} />
-            <button className="text-button" type="button" onClick={() => void loadFavoritePlans()}>
-              Reintentar
-            </button>
-          </div>
-        ) : favoritePlans.length === 0 ? (
-          <EmptyState title="No tienes planes favoritos todavía." description="Marca un plan para guardarlo aquí." />
-        ) : (
-          <div className="plan-list">
-            {favoritePlans.map((plan) => (
-              <article className="plan-card" key={plan.id}>
-                <div className="plan-summary">
-                  <div className="plan-card-top">
-                    <span className="date-chip"><Icon name="calendar" size={14} />{plan.fecha}</span>
-                    <span className={`status-badge status-${plan.estado.toLowerCase()}`}>
-                      {plan.estado.charAt(0) + plan.estado.slice(1).toLowerCase()}
-                    </span>
-                  </div>
-                  <h3>{plan.titulo}</h3>
-                  <p className="plan-location">
-                    <Icon name="pin" size={15} />{plan.ciudad}<span aria-hidden="true">·</span>{plan.tipoActividad}
-                  </p>
-                </div>
-                <button
-                  className="text-button plan-favorite-button"
-                  type="button"
-                  aria-label={`Quitar de favoritos: ${plan.titulo}`}
-                  aria-pressed="true"
-                  disabled={removingPlanId !== null}
-                  onClick={() => void removeFavoritePlan(plan.id)}
-                >
-                  <span aria-hidden="true">★</span>
-                  {removingPlanId === plan.id && 'Guardando...'}
-                </button>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <FavoritePlansBoundary>
+        <FavoritePlansSection />
+      </FavoritePlansBoundary>
 
       <section className="data-section favorites-section" aria-label="Destinos favoritos">
         <div className="list-heading">
@@ -253,7 +270,7 @@ export function FavoritesPage() {
         </div>
         {loading ? (
           <LoadingState label="Cargando favoritos..." />
-        ) : favorites.length === 0 ? (
+        ) : loadError ? null : favorites.length === 0 ? (
           <EmptyState
             title="Aún no tienes destinos favoritos"
             description="Agrega una ciudad para tenerla a mano."

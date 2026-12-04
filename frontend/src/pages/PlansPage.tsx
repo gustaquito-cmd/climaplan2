@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/errors'
-import { plansApi } from '../api/plans'
+import { InvalidFavoritePlansResponseError, plansApi } from '../api/plans'
 import { ConfirmModal } from '../components/ConfirmModal'
 import { EmptyState, ErrorMessage, LoadingState } from '../components/Feedback'
 import { Icon } from '../components/Icon'
@@ -96,7 +96,9 @@ export function PlansPage() {
     try {
       setFavoriteIds(new Set((await plansApi.listFavorites()).map((plan) => plan.id)))
     } catch (requestError) {
-      setFavoriteLoadError(getApiErrorMessage(requestError))
+      setFavoriteLoadError(requestError instanceof InvalidFavoritePlansResponseError
+        ? requestError.message
+        : getApiErrorMessage(requestError))
     } finally {
       setFavoritesLoading(false)
     }

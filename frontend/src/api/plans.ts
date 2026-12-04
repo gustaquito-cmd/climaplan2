@@ -11,6 +11,31 @@ import type {
 } from '../types'
 import { publicApi } from './client'
 
+export interface FavoritePlan {
+  id: number
+  titulo?: string | null
+  ciudad?: string | null
+  fecha?: string | null
+  tipoActividad?: string | null
+  estado?: string | null
+}
+
+export class InvalidFavoritePlansResponseError extends Error {
+  constructor() {
+    super('La respuesta de planes favoritos no tiene el formato esperado.')
+  }
+}
+
+function isFavoritePlan(value: unknown): value is FavoritePlan {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  if (!('id' in value) || typeof value.id !== 'number' || !Number.isSafeInteger(value.id) || value.id <= 0) return false
+  return ['titulo', 'ciudad', 'fecha', 'tipoActividad', 'estado'].every((key) => {
+    if (!(key in value)) return true
+    const field = Reflect.get(value, key)
+    return field == null || typeof field === 'string'
+  })
+}
+
 export const plansApi = {
   async list(): Promise<Plan[]> {
     const response = await api.get<Plan[]>('/api/v1/plans')
@@ -36,9 +61,20 @@ export const plansApi = {
     await api.delete(`/api/v1/plans/${id}`)
   },
 
-  async listFavorites(): Promise<Plan[]> {
-    const response = await api.get<Plan[]>('/api/v1/plans/favorites')
-    return response.data
+  async listFavorites(): Promise<FavoritePlan[]> {
+    const response = await api.get<unknown>('/api/v1/plans/favorites')
+    if (!Array.isArray(response.data)) throw new InvalidFavoritePlansResponseError()
+    if (response.data.every(isFavoritePlan)) return response.data
+    if (!response.data.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)) {
+      throw new InvalidFavoritePlansResponseError()
+    }
+
+    const ids = new Set<number>(response.data)
+    const plans = await api.get<unknown>('/api/v1/plans')
+    if (!Array.isArray(plans.data) || !plans.data.every(isFavoritePlan)) {
+      throw new InvalidFavoritePlansResponseError()
+    }
+    return plans.data.filter((plan) => ids.has(plan.id))
   },
 
   async addFavorite(id: number): Promise<void> {

@@ -62,6 +62,79 @@ describe('FavoritesPage', () => {
     expect(destinations.textContent).toContain('Eliminar')
   })
 
+  it('muestra los planes cuando el backend desplegado devuelve IDs', async () => {
+    vi.mocked(plansApi.listFavorites).mockRestore()
+    const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
+      if (url === '/api/v1/plans/favorites') return { data: [12] }
+      if (url === '/api/v1/plans') return { data: [plan, { ...plan, id: 13, titulo: 'No favorito' }] }
+      throw new Error(`Unexpected request: ${url}`)
+    })
+    await render()
+    expect(container.textContent).toContain('Paseo favorito')
+    expect(container.textContent).toContain('Mérida')
+    expect(container.textContent).not.toContain('No favorito')
+    expect(get).toHaveBeenCalledWith('/api/v1/plans')
+  })
+
+  it('mantiene la estrella seleccionada en planes con la respuesta antigua de IDs', async () => {
+    vi.mocked(plansApi.listFavorites).mockRestore()
+    vi.spyOn(plansApi, 'list').mockResolvedValue([plan])
+    vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+      data: url === '/api/v1/plans/favorites' ? [plan.id] : [plan],
+    }))
+    await act(async () => root.render(<MemoryRouter><PlansPage /></MemoryRouter>))
+    expect(container.querySelector('[aria-label="Quitar de favoritos: Paseo favorito"]')).not.toBeNull()
+  })
+
+  it('consume el contrato nuevo de planes completos sin consultar la lista general', async () => {
+    vi.mocked(plansApi.listFavorites).mockRestore()
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: [plan] })
+    await render()
+    expect(container.textContent).toContain('Paseo favorito')
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith('/api/v1/plans/favorites')
+  })
+
+  it('muestra campos ausentes o nulos sin romper la página', async () => {
+    vi.mocked(plansApi.listFavorites).mockRestore()
+    vi.spyOn(api, 'get').mockResolvedValue({ data: [{
+      id: 12, titulo: 'Paseo favorito', ciudad: null, fecha: null, estado: null,
+      tipoActividad: null, notas: null, nombreUsuario: null, usuarioId: null, ownership: null,
+    }] })
+    await render()
+    expect(container.textContent).toContain('Paseo favorito')
+    expect(container.textContent).toContain('Sin fecha')
+    expect(container.textContent).toContain('Sin estado')
+    expect(container.textContent).toContain('Sin ciudad')
+    expect(container.textContent).toContain('Mérida')
+  })
+
+  it('rechaza respuestas inválidas sin ocultar los destinos', async () => {
+    vi.mocked(plansApi.listFavorites).mockRestore()
+    vi.spyOn(api, 'get').mockResolvedValue({ data: { unexpected: true } })
+    await render()
+    expect(container.textContent).toContain('La respuesta de planes favoritos no tiene el formato esperado.')
+    expect(container.textContent).toContain('Mérida')
+    expect(container.textContent).not.toContain('No tienes planes favoritos todavía.')
+  })
+
+  it('aísla un error de renderizado de planes y permite reintentar', async () => {
+    const broken = Object.defineProperty({ ...plan }, 'estado', {
+      get() { throw new Error('Error de prueba en plan') },
+    })
+    vi.mocked(plansApi.listFavorites).mockResolvedValueOnce([broken]).mockResolvedValue([plan])
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await render()
+    expect(container.textContent).toContain('No se pudieron mostrar los planes favoritos.')
+    expect(container.textContent).toContain('Mérida')
+    expect(log).toHaveBeenCalled()
+    const retry = Array.from(container.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Reintentar')!
+    await act(async () => retry.click())
+    expect(container.textContent).toContain('Paseo favorito')
+    expect(container.textContent).toContain('Mérida')
+  })
+
   it('muestra en favoritos el plan marcado previamente en planes', async () => {
     let marked = false
     vi.spyOn(plansApi, 'list').mockResolvedValue([plan])
@@ -111,6 +184,24 @@ describe('FavoritesPage', () => {
     await render()
     expect(container.textContent).toContain('No tienes planes favoritos todavía.')
     expect(container.textContent).toContain('Mérida')
+  })
+
+  it('muestra ambas secciones cuando no hay favoritos', async () => {
+    vi.mocked(plansApi.listFavorites).mockResolvedValue([])
+    vi.mocked(favoritesApi.list).mockResolvedValue([])
+    await render()
+    expect(container.textContent).toContain('No tienes planes favoritos todavía.')
+    expect(container.textContent).toContain('Aún no tienes destinos favoritos')
+  })
+
+  it('muestra los planes si falla la API de destinos', async () => {
+    vi.mocked(favoritesApi.list).mockRejectedValue({
+      response: { status: 500, data: { message: 'Error al cargar destinos' } },
+    })
+    await render()
+    expect(container.textContent).toContain('Paseo favorito')
+    expect(container.textContent).toContain('Error al cargar destinos')
+    expect(container.textContent).not.toContain('Aún no tienes destinos favoritos')
   })
 
   it('permite eliminar un destino como antes sin afectar los planes', async () => {
